@@ -1,6 +1,6 @@
 # OpenWrt Xiaomi 4A — шпаргалка (Grok + Lesok)
 
-**Обновлено:** 2026-07-17 00:42 MSK  
+**Обновлено:** 2026-07-17 (DNS-блоки: slon + SoundCloud adblock)  
 **Статус:** роутер в порядке; сессию по 4A можно закрывать  
 
 **Импорт в новый чат (тот же код / продолжение):**  
@@ -134,6 +134,33 @@ cp /etc/config/podkop.bak-20260716-1427 /etc/config/podkop
 - `youtube-vpn-on/off` — скрипты есть  
 - В **ru_inside** есть youtube-домены → часть YT может идти в VPN без custom-пакета  
 
+### SoundCloud — блок рекламы (DNS)
+| | |
+|--|--|
+| Файл на Mac | **`~/Documents/soundcloud-adblock.hosts`** |
+| На роутере | `/etc/soundcloud-adblock.hosts` (после деплоя) |
+| Деплой | `bash ~/Documents/deploy-soundcloud-adblock.sh` (**нужен Wi‑Fi OpenWrt**) |
+| Что режет | `ads.soundcloud.com`, `promoted.soundcloud.com`, `eventlogger…`, doubleclick/pagead… |
+| Что **не** режет | `soundcloud.com`, `sndcdn.com`, `soundcloud.cloud` (музыка) |
+| Ожидание | баннеры/часть трекеров — да; **аудио-реклама в app — не 100%** |
+
+dnsmasq `addnhosts` (целевой набор):
+```
+/etc/youtube-adblock.hosts
+/etc/slon-block.hosts
+/etc/soundcloud-adblock.hosts   # после deploy-скрипта
+```
+
+### Блок slon* (серые зеркала / scam)
+| | |
+|--|--|
+| Файл на роутере | **`/etc/slon-block.hosts`** (**уже ставили** 2026-07-17) |
+| Домены | `slon5.at`, `slon5.to`, `slon5.cc`, `slon6.at`, `slokn5.cc` (+ www) |
+| Эффект | DNS → `0.0.0.0` (не открывается через DNS роутера) |
+| Зачем | не ходить на сомнительные «slon» площадки |
+
+**Не** путать с at.cc.to / ah.to (легальные для нас сайты — остаются в podkop).
+
 ### at/ah
 - IP `211.110.229.22/32`  
 - Открывать **http://** (HTTPS часто мёртв)  
@@ -162,6 +189,18 @@ logread | grep mem-watch | tail -15
 uci get podkop.main.subnets_list_enabled   # 0
 uci get podkop.main.custom_domains_text | wc -l  # ~72
 /etc/init.d/podkop restart
+
+# DNS blocks
+cat /etc/slon-block.hosts
+ls -la /etc/soundcloud-adblock.hosts 2>/dev/null || echo "SC adblock: ещё не залит — deploy с Mac"
+uci show dhcp.@dnsmasq[0].addnhosts
+nslookup slon5.at 127.0.0.1
+nslookup ads.soundcloud.com 127.0.0.1
+```
+
+С Mac (в сети OpenWrt), SoundCloud adblock:
+```bash
+bash ~/Documents/deploy-soundcloud-adblock.sh
 ```
 
 ---
@@ -183,6 +222,8 @@ uci get podkop.main.custom_domains_text | wc -l  # ~72
 - [x] podkop slim 72, TLD off, meta/twitter off  
 - [x] at/ah + IP, Apple delist  
 - [x] YouTube DNS adblock  
+- [x] **slon\* DNS block** (`/etc/slon-block.hosts`)  
+- [ ] **SoundCloud adblock** на роутере (файл+скрипт на Mac готовы; нужен Wi‑Fi OpenWrt + `deploy-soundcloud-adblock.sh`)  
 - [x] Тесты PASS (в т.ч. без WARN)  
 - [ ] SmartTube на ТВ  
 - [ ] DMZ / убрать двойной NAT  
@@ -199,6 +240,8 @@ uci get podkop.main.custom_domains_text | wc -l  # ~72
 5. Обсудили AX3000T (global/CN/v2)  
 6. Cron 05:00: сбросили → **вернули**  
 7. Шпаргалку обновляли  
+8. **Блок slon5.at / зеркала** в dnsmasq  
+9. **SoundCloud adblock** — hosts + deploy-скрипт (деплой когда Mac в OpenWrt)  
 
 **Другие темы той же сессии (не роутер):** Docker, GitHub lesok333, DJ library `Desktop/sounds`, каталог HTML, **ПЕНЗА-58 PSYCH** slots в `~/Documents/lesok-slots` — отдельно.
 
@@ -213,7 +256,9 @@ uci get podkop.main.custom_domains_text | wc -l  # ~72
 5. Не возвращать CF ranges и TLD  
 6. VPN CLI: `amneziawg show`  
 7. Ключи не светить  
+8. DNS blocks: youtube + slon + (soundcloud после deploy)  
+9. Если нет SC adblock на роутере и Mac в OpenWrt → `bash ~/Documents/deploy-soundcloud-adblock.sh`  
 
 ---
 
-*Grok + Lesok · OpenWrt 4A · закрытие блока роутера 2026-07-17*
+*Grok + Lesok · OpenWrt 4A · 2026-07-17*
